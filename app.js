@@ -152,7 +152,7 @@ rect(81,223,4,43,'#4b5c5d');rect(75,217,16,15,'#6b6750');rect(78,219,10,10,'#f2c
 }
 function drawTree(t){
 // Rotating voxel tree, sorted in depth.
-ellipse(257,264,50,13,'#a4bec0');rect(250,241,12,23,'#886347');let ca=Math.cos(angle+platformAngle),sa=Math.sin(angle+platformAngle);let projected=blocks.map(b=>({...b,xx:b.x*ca-b.z*sa,zz:b.x*sa+b.z*ca}));projected.sort((a,b)=>a.zz-b.zz||a.y-b.y);for(const b of projected){let x=255+b.xx*1.18,y=246-b.y+b.zz*.37;voxel(x,y,5,b.snow?'#e1e8d8':b.c);if(b.light&&lightMode===0){rect(x,y,3,3,'#f5d68b')}}
+ellipse(257,264,50,13,'#a4bec0');rect(250,241,12,23,'#886347');let ca=Math.cos(angle+platformAngle),sa=Math.sin(angle+platformAngle);let projected=blocks.map(b=>({...b,xx:b.x*ca-b.z*sa,zz:b.x*sa+b.z*ca}));projected.sort((a,b)=>a.zz-b.zz||a.y-b.y);for(const b of projected){let x=255+b.xx*1.18,y=246-b.y+b.zz*.37;voxel(x,y,5,b.snow?'#e1e8d8':b.c);}
 drawTreeLights(t);
 ctx.globalAlpha=.12+Math.sin(t)*.03;ellipse(255,131,20,20,'#ffd27c');ctx.globalAlpha=1;star(255,131,11,'#f8d58b');rect(253,125,3,8,'#ffe9b7');
 }
@@ -190,16 +190,21 @@ $('snow').onclick=()=>{
  $('snowState').textContent='越下越大 · 再点加雪';
 };
 $('lights').onclick=()=>{
- lightMode=Math.min(7,lightMode+1);
+ lightMode=(lightMode+1)%8;
+ if(lightMode===0){
+   $('lightState').textContent='已亮 0/7 色 · 再点重新亮';
+   $('lights').style.borderColor='';$('lights').style.boxShadow='';
+   say('咦，停电了！');return;
+ }
  $('lightState').textContent=lightMode===7?'七彩全亮啦！':'已亮 '+lightMode+'/7 色 · 新增'+lightNames[lightMode-1]+'色';
  $('lights').style.borderColor=lightColors[lightMode-1];
  $('lights').style.boxShadow='inset 0 0 20px '+lightColors[lightMode-1]+'22';
  say(lightMode===7?'红橙黄绿青蓝紫，所有颜色都为你亮起来！':'叮！再加一盏'+lightNames[lightMode-1]+'色的快乐。');
 };
 $('santa').onclick=()=>{if(clock-santaStart<7){say('圣诞老人正在送来快乐，抬头看看！');return}santaStart=clock;say('叮叮当！你的圣诞快乐正在派送中。')};
-function feed(){feeds++;feedUntil=clock+3;for(let i=0;i<5;i++)hearts.push({x:120+i*10,y:174+rand()*10,t:clock+i*.12});$('honeyState').textContent='已经吃了 '+feeds+' 勺蜂蜜';say(['嗯——这一口，是圣诞味的！','蜂蜜是甜的，和你玩也是！','虽然我长得糖糖的，但是好玩！','维尼宣布：你是今天最好的朋友！'][((feeds-1)%4)])}
+function feed(){feeds++;feedUntil=clock+3;for(let i=0;i<5;i++)hearts.push({x:120+i*10,y:174+rand()*10,t:clock+i*.12});$('honeyState').textContent='已经吃了 '+feeds+' 勺蜂蜜';say(['嗯——这一口，是圣诞味的！','蜂蜜甜，所以要开心捏！','圣诞快乐！','哎呀不要吃了，再吃长胖了！'][((feeds-1)%4)])}
 $('honey').onclick=feed;
-const dialog=$('present');let focusBefore;function openGift(){if(dialog.open)return;focusBefore=document.activeElement;dialog.showModal();$('gift').querySelector('.notification')?.remove();say('这份礼物，等你好久啦。')}
+const dialog=$('present');let focusBefore;function openGift(){if(dialog.open)return;focusBefore=document.activeElement;dialog.showModal();$('gift').querySelector('.notification')?.remove();say('南瓜圆圆的礼物')}
 function closeGift(){dialog.close();focusBefore?.focus()};$('gift').onclick=openGift;$('closeGift').onclick=closeGift;$('backWorld').onclick=closeGift;dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeGift()}});
 let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};});canvas.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x;if(Math.abs(e.clientX-pointer.startX)>7)pointer.moved=true;if(pointer.moved){platformAngle+=dx*.012;autoRotate=false}pointer.x=e.clientX;});canvas.addEventListener('pointercancel',()=>pointer=null);window.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer;pointer=null;if(p.moved)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*480,y=(e.clientY-r.top)/r.height*380;if(x<0||x>480||y<0||y>380)return;const targets=[
  {p:groundPoint(145,283),w:96,h:124,act:feed},
