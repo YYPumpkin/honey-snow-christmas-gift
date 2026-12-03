@@ -2,7 +2,7 @@
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
 ctx.imageSmoothingEnabled=false;
 const $=id=>document.getElementById(id);
-let angle=.35,snowMode=0,lightMode=0,feedUntil=0,feeds=0,santaStart=-100,musicOn=false,autoRotate=true,last=0,clock=0,flakes=[],hearts=[],audioCtx,timer,melodyIndex=0;
+let angle=.35,snowMode=0,lightMode=0,feedUntil=0,feeds=0,santaStart=-100,musicOn=false,autoRotate=true,last=0,clock=0,flakes=[],hearts=[],platformAngle=0,musicBusy=false;
 let snowElapsed=0,snowPhase='idle';
 const lightColors=['#ff526a','#ff983f','#ffe268','#70ee8a','#5ce4e9','#668cff','#c98aff'];
 const lightNames=['红','橙','黄','绿','青','蓝','紫'];
@@ -80,7 +80,7 @@ function drawTreeLights(t){
  // Each press adds a new color to the same bright spiral garland.
  const points=[];
  for(let i=0;i<70;i++){
-   const h=5+i/69*96,r=(102-h)*.35+4,phase=i*.43+angle;
+   const h=5+i/69*96,r=(102-h)*.35+4,phase=i*.43+angle+platformAngle;
    points.push({x:257+Math.sin(phase)*r*1.18,y:247-h+Math.cos(phase)*r*.37,front:Math.cos(phase)>-.25,color:i%7});
  }
  ctx.strokeStyle='#b6c7a56b';ctx.lineWidth=.7;
@@ -131,20 +131,52 @@ function drawSnow(t,dt){
  // A dense whiteout at the peak, followed by a smooth return to a snow-free scene.
  ctx.globalAlpha=Math.pow(intensity,2.7)*.98*fade;rect(0,0,480,380,'#edf4ef');ctx.globalAlpha=1;
 }
+function groundPoint(x,y){
+ const dx=x-240,dz=(y-264)/.36,c=Math.cos(platformAngle),n=Math.sin(platformAngle);
+ return {x:240+dx*c-dz*n,y:264+(dx*n+dz*c)*.36,z:dx*n+dz*c};
+}
+function atGround(x,y,draw){const p=groundPoint(x,y);ctx.save();ctx.translate(p.x-x,p.y-y);draw();ctx.restore();}
+function drawIsland(){
+ const outline=[[64,262],[143,230],[306,228],[408,261],[377,278],[275,303],[138,294],[64,272]];
+ const points=outline.map(([x,y])=>groundPoint(x,y));
+ const bottom=points.map(p=>[p.x,p.y+13]);poly(bottom,'#476574');
+ const sides=points.map((p,i)=>({a:p,b:points[(i+1)%points.length]})).sort((a,b)=>(a.a.z+a.b.z)-(b.a.z+b.b.z));
+ for(const {a,b} of sides){poly([[a.x,a.y],[b.x,b.y],[b.x,b.y+13],[a.x,a.y+13]],(a.z+b.z)>0?'#91b1b9':'#5c7b8b')}
+ poly(points.map(p=>[p.x,p.y]),'#dde9e1');
+ poly([[84,260],[161,237],[298,236],[382,260],[369,269],[275,291],[143,284]].map(([x,y])=>{const p=groundPoint(x,y);return[p.x,p.y]}),'#eef1e5');
+ for(const [x,y]of [[99,286],[319,284],[156,290]]){const p=groundPoint(x,y);rect(p.x,p.y,8,2,'#c3d6d2')}
+}
+function drawLantern(){
+// Cabin lantern.
+rect(81,223,4,43,'#4b5c5d');rect(75,217,16,15,'#6b6750');rect(78,219,10,10,'#f2cb72');rect(74,216,18,3,'#3b525b');ctx.globalAlpha=.12;ellipse(83,226,24,25,'#f3cd71');ctx.globalAlpha=1;
+}
+function drawTree(t){
+// Rotating voxel tree, sorted in depth.
+ellipse(257,264,50,13,'#a4bec0');rect(250,241,12,23,'#886347');let ca=Math.cos(angle+platformAngle),sa=Math.sin(angle+platformAngle);let projected=blocks.map(b=>({...b,xx:b.x*ca-b.z*sa,zz:b.x*sa+b.z*ca}));projected.sort((a,b)=>a.zz-b.zz||a.y-b.y);for(const b of projected){let x=255+b.xx*1.18,y=246-b.y+b.zz*.37;voxel(x,y,5,b.snow?'#e1e8d8':b.c);if(b.light&&lightMode===0){rect(x,y,3,3,'#f5d68b')}}
+drawTreeLights(t);
+ctx.globalAlpha=.12+Math.sin(t)*.03;ellipse(255,131,20,20,'#ffd27c');ctx.globalAlpha=1;star(255,131,11,'#f8d58b');rect(253,125,3,8,'#ffe9b7');
+}
+function drawIslandObjects(t){
+ const objects=[
+  {x:83,y:266,draw:drawLantern},
+  {x:257,y:264,draw:()=>drawTree(t)},
+  {x:145,y:283,draw:()=>bear(t)},
+  {x:353,y:269,draw:()=>snowman(t)},
+  {x:302,y:280,draw:()=>present(292,262,'#b4544c',1.1)},
+  {x:325,y:286,draw:()=>present(318,273,'#557a73',.75)},
+  {x:221,y:280,draw:()=>present(214,268,'#c39a53',.7)}
+ ];
+ objects.sort((a,b)=>groundPoint(a.x,a.y).z-groundPoint(b.x,b.y).z);
+ for(const o of objects)atGround(o.x,o.y,o.draw);
+}
 function render(ms){let t=ms/1000,dt=Math.min((ms-last)/1000,.05);last=ms;clock=t;ctx.clearRect(0,0,480,380);stars.forEach(s=>{ctx.globalAlpha=.4+Math.sin(t*.7+s.p)*.2;rect(s.x,s.y,s.s,s.s,'#dbe1ce')});ctx.globalAlpha=1;
 // Moon and far-away quiet forest.
 rect(384,45,17,24,'#e5d8ad');rect(379,50,27,14,'#e5d8ad');rect(378,44,17,18,'#1a3041');pine(35,227,1.5);pine(82,233,.9);pine(423,235,1.4);pine(459,249,.9);pine(392,220,.65);
-// Floating snow island, pixel-cut sides.
-poly([[69,262],[143,226],[317,224],[409,263],[394,280],[285,321],[134,310],[63,279]],'#395766');poly([[63,266],[133,234],[306,231],[409,264],[384,281],[279,310],[138,301],[63,276]],'#a9c4c7');poly([[64,262],[143,230],[306,228],[408,261],[377,278],[275,303],[138,294],[64,272]],'#d7e4dd');poly([[84,260],[161,237],[298,236],[382,260],[369,269],[275,291],[143,284]],'#e8eee2');rect(99,286,13,5,'#99b7be');rect(319,293,16,5,'#85a7b2');rect(156,304,16,5,'#6d929f');
-// Cabin lantern.
-rect(81,223,4,43,'#4b5c5d');rect(75,217,16,15,'#6b6750');rect(78,219,10,10,'#f2cb72');rect(74,216,18,3,'#3b525b');ctx.globalAlpha=.12;ellipse(83,226,24,25,'#f3cd71');ctx.globalAlpha=1;
-// Rotating voxel tree, sorted in depth.
-ellipse(257,264,50,13,'#a4bec0');rect(250,241,12,23,'#886347');if(autoRotate&&!reduced)angle+=dt*.1;let ca=Math.cos(angle),sa=Math.sin(angle);let projected=blocks.map(b=>({...b,xx:b.x*ca-b.z*sa,zz:b.x*sa+b.z*ca}));projected.sort((a,b)=>a.zz-b.zz||a.y-b.y);for(const b of projected){let x=255+b.xx*1.18,y=246-b.y+b.zz*.37;voxel(x,y,5,b.snow?'#e1e8d8':b.c);if(b.light&&lightMode===0){rect(x,y,3,3,'#f5d68b')}}
-drawTreeLights(t);
-ctx.globalAlpha=.12+Math.sin(t)*.03;ellipse(255,131,20,20,'#ffd27c');ctx.globalAlpha=1;star(255,131,11,'#f8d58b');rect(253,125,3,8,'#ffe9b7');
-present(292,262,'#b4544c',1.1);present(318,273,'#557a73',.75);present(214,268,'#c39a53',.7);bear(t);snowman(t);santa(t);
+if(autoRotate&&!reduced)angle+=dt*.1;
+if(musicOn&&!document.hidden)platformAngle+=dt*(reduced?.12:.42);
+drawIsland();drawIslandObjects(t);santa(t);
 drawSnow(t,dt);
-hearts=hearts.filter(h=>t-h.t<2.2);hearts.forEach(h=>{let a=t-h.t;ctx.globalAlpha=1-a/2.2;let x=h.x+Math.sin(a*3)*4,y=h.y-a*25;rect(x,y,3,3,'#ed9b8c');rect(x+5,y,3,3,'#ed9b8c');rect(x-1,y+3,10,3,'#ed9b8c');rect(x+1,y+6,6,3,'#ed9b8c');rect(x+3,y+9,2,2,'#ed9b8c')});ctx.globalAlpha=1;requestAnimationFrame(render)}
+hearts=hearts.filter(h=>t-h.t<2.2);hearts.forEach(h=>{let a=t-h.t;ctx.globalAlpha=1-a/2.2;const bp=groundPoint(145,283);let x=h.x+Math.sin(a*3)*4+bp.x-145,y=h.y-a*25+bp.y-283;rect(x,y,3,3,'#ed9b8c');rect(x+5,y,3,3,'#ed9b8c');rect(x-1,y+3,10,3,'#ed9b8c');rect(x+1,y+6,6,3,'#ed9b8c');rect(x+3,y+9,2,2,'#ed9b8c')});ctx.globalAlpha=1;requestAnimationFrame(render)}
 requestAnimationFrame(render);
 let bubbleTimer;function say(text){if(snowPhase==='shout'&&text!=='不要再下啦！')return;$('bubble').textContent=text;clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>{$('bubble').textContent='轻轻点一点，快乐就会多一点。'},6500)}
 $('snow').onclick=()=>{
@@ -169,8 +201,35 @@ function feed(){feeds++;feedUntil=clock+3;for(let i=0;i<5;i++)hearts.push({x:120
 $('honey').onclick=feed;
 const dialog=$('present');let focusBefore;function openGift(){if(dialog.open)return;focusBefore=document.activeElement;dialog.showModal();$('gift').querySelector('.notification')?.remove();say('这份礼物，等你好久啦。')}
 function closeGift(){dialog.close();focusBefore?.focus()};$('gift').onclick=openGift;$('closeGift').onclick=closeGift;$('backWorld').onclick=closeGift;dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeGift()}});
-let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};});canvas.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x;if(Math.abs(e.clientX-pointer.startX)>7)pointer.moved=true;if(pointer.moved){angle+=dx*.012;autoRotate=false}pointer.x=e.clientX;});canvas.addEventListener('pointercancel',()=>pointer=null);window.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer;pointer=null;if(p.moved)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*480,y=(e.clientY-r.top)/r.height*380;if(x<0||x>480||y<0||y>380)return;if(x>96&&x<194&&y>155&&y<293)feed();else if(x>286&&x<344&&y>246&&y<302)openGift();else if(x>230&&x<278&&y>110&&y<155)say('圣诞快乐呀！！这颗星星为你亮着。');else if(x>331&&x<380&&y>214&&y<291)say('雪人：今天也要开开心心，耶！')});
-const notes=[64,64,64,0,64,64,64,0,64,67,60,62,64,0,0,0,65,65,65,65,65,64,64,64,64,62,62,64,62,0,67,0];
-function chime(){if(!musicOn||!audioCtx)return;let n=notes[melodyIndex++%notes.length];if(!n)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.09,audioCtx.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.5);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.52)}
-$('music').onclick=async()=>{try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('musicState').textContent=musicOn?'正在播放：叮叮当':'唱片歇一会儿';clearInterval(timer);if(musicOn){chime();timer=setInterval(chime,300)}}catch{say('这个浏览器暂时播不了音乐，换个浏览器试试吧。')}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicOn){clearInterval(timer);audioCtx?.suspend()}else if(musicOn){audioCtx?.resume();clearInterval(timer);timer=setInterval(chime,300)}});
+let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};});canvas.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x;if(Math.abs(e.clientX-pointer.startX)>7)pointer.moved=true;if(pointer.moved){platformAngle+=dx*.012;autoRotate=false}pointer.x=e.clientX;});canvas.addEventListener('pointercancel',()=>pointer=null);window.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer;pointer=null;if(p.moved)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*480,y=(e.clientY-r.top)/r.height*380;if(x<0||x>480||y<0||y>380)return;const targets=[
+ {p:groundPoint(145,283),w:96,h:124,act:feed},
+ {p:groundPoint(302,280),w:33,h:29,act:openGift},
+ {p:groundPoint(325,286),w:26,h:25,act:openGift},
+ {p:groundPoint(353,269),w:58,h:54,act:()=>say('雪人：今天也要开开心心，耶！')},
+ {p:groundPoint(257,264),w:26,h:140,act:()=>say('圣诞快乐呀！！这颗星星为你亮着。')}
+ ].sort((a,b)=>b.p.z-a.p.z);
+ for(const target of targets){const p=target.p;if(x>p.x-target.w/2&&x<p.x+target.w/2&&y>p.y-target.h&&y<p.y+4){target.act();break}}
+});
+const christmasMusic=new Audio('assets/jingle-bells-kevin-macleod.mp3');
+christmasMusic.loop=true;christmasMusic.preload='none';christmasMusic.volume=.55;
+function musicUI(){
+ $('music').setAttribute('aria-pressed',String(musicOn));
+ $('music').classList.toggle('playing',musicOn);
+ $('musicState').textContent=musicOn?'叮叮当播放中 · 小岛转起来':'点一下，音乐和小岛一起转';
+}
+christmasMusic.addEventListener('pause',()=>{musicOn=false;musicUI()});
+christmasMusic.addEventListener('playing',()=>{musicOn=true;musicUI()});
+christmasMusic.addEventListener('error',()=>{musicOn=false;musicBusy=false;musicUI();say('唱片暂时没加载好，再点一次试试看。')});
+$('music').onclick=async()=>{
+ if(musicBusy)return;
+ if(musicOn){christmasMusic.pause();return;}
+ musicBusy=true;$('musicState').textContent='正在放上唱片……';
+ try{await christmasMusic.play();musicOn=true;musicUI();say('叮叮当～让整个小岛陪你一起转！')}
+ catch{musicOn=false;musicUI();say('唱片暂时没加载好，再点一次试试看。')}
+ finally{musicBusy=false;}
+};
+let resumeMusic=false;
+document.addEventListener('visibilitychange',async()=>{
+ if(document.hidden){resumeMusic=musicOn;if(musicOn)christmasMusic.pause();}
+ else if(resumeMusic){resumeMusic=false;try{await christmasMusic.play()}catch{musicOn=false;musicUI()}}
+});
