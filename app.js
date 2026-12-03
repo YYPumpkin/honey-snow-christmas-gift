@@ -16,14 +16,60 @@ function voxel(x,y,s,c){rect(x,y,s,s,c);rect(x,y,s,1,'#ffffff18');rect(x+s-1,y,1
 function star(x,y,s,c){poly([[x,y-s],[x+2,y-2],[x+s,y-2],[x+4,y+2],[x+5,y+s],[x,y+4],[x-5,y+s],[x-4,y+2],[x-s,y-2],[x-2,y-2]],c)}
 function pine(x,y,s){poly([[x,y-48*s],[x-15*s,y-15*s],[x-9*s,y-15*s],[x-22*s,y],[x+22*s,y],[x+9*s,y-15*s],[x+15*s,y-15*s]],'#315566');poly([[x,y-48*s],[x-8*s,y-30*s],[x+8*s,y-30*s]],'#78979c');rect(x-2*s,y,4*s,9*s,'#394d59')}
 function present(x,y,c,s=1){rect(x,y,19*s,17*s,c);rect(x-1*s,y-3*s,21*s,5*s,c);rect(x+8*s,y-3*s,4*s,20*s,'#e4c283');rect(x,y+6*s,19*s,3*s,'#e4c283');rect(x+3*s,y-7*s,6*s,4*s,'#dfba78');rect(x+12*s,y-7*s,5*s,4*s,'#dfba78')}
-function bear(t){const feeding=t<feedUntil,bob=feeding?Math.sin(t*10)*2:Math.sin(t*2)*.5;ctx.save();ctx.translate(143,253+bob);ctx.scale(1.35,1.35);
-// Blocky silhouette, rounded pixel edges, iconic red shirt and honey-gold bear.
-const g='#edb843',h='#ffcf59',shadow='#cf922f';
-rect(-17,18,13,15,g);rect(6,18,14,15,g);rect(-21,28,18,6,shadow);rect(5,28,20,6,shadow);rect(-19,0,37,26,g);rect(-23,-7,45,21,'#b9443c');rect(-17,-12,33,9,'#c85143');rect(-25,-5,8,19,g);rect(18,-4,8,18,g);rect(-28,-31,14,11,g);rect(-25,-34,8,17,g);rect(15,-31,14,11,g);rect(18,-34,8,17,g);rect(-24,-29,7,7,shadow);rect(19,-29,7,7,shadow);rect(-19,-25,39,26,g);rect(-23,-20,46,16,g);rect(-17,-24,30,6,h);rect(-8,-10,29,14,h);rect(2,-11,7,5,'#483322');rect(-12,-17,3,4,'#49392b');rect(13,-17,3,4,'#49392b');rect(-13,-21,5,2,shadow);rect(11,-21,5,2,shadow);rect(5,-1,7,2,'#8a542a');rect(2,-3,3,2,'#8a542a');
-// Christmas hat.
-rect(-19,-27,39,5,'#edf1dc');rect(-14,-34,27,7,'#bb4b43');rect(-8,-40,19,7,'#cc5749');rect(3,-43,11,6,'#cc5749');rect(11,-40,9,8,'#f0f1df');
-// Honey pot rises during feeding.
-const py=feeding?-8:10;rect(-6,py,21,18,'#8b5c36');rect(-8,py,25,5,'#d5a14b');rect(-3,py+4,15,11,'#e4b95d');rect(-1,py+7,11,2,'#865c35');rect(0,py+10,9,2,'#865c35');rect(-14,py+3,10,7,h);rect(13,py+3,9,7,h);if(feeding){rect(1,py-3,4,7,'#f3c54d');rect(8,py-1,3,8,'#f3c54d')}ctx.restore()}
+// Draw a soft, classic-shaped Pooh at a small native resolution; scale with crisp pixel edges.
+const poohCanvas=document.createElement('canvas');poohCanvas.width=100;poohCanvas.height=126;
+const pc=poohCanvas.getContext('2d');
+function poohPath(d,fill,stroke='#a36723',line=1.15){const p=new Path2D(d);pc.fillStyle=fill;pc.fill(p);if(stroke){pc.strokeStyle=stroke;pc.lineWidth=line;pc.lineJoin='round';pc.lineCap='round';pc.stroke(p)}}
+function poohEllipse(x,y,rx,ry,fill,stroke){pc.beginPath();pc.ellipse(x,y,rx,ry,0,0,Math.PI*2);pc.fillStyle=fill;pc.fill();if(stroke){pc.strokeStyle=stroke;pc.lineWidth=1.1;pc.stroke()}}
+function poohLine(d,c='#66421f',w=1.2){pc.strokeStyle=c;pc.lineWidth=w;pc.lineCap='round';pc.stroke(new Path2D(d))}
+function bear(t){
+ const feeding=t<feedUntil,bob=reduced?0:Math.sin(t*(feeding?7:1.7))*(feeding?1.3:.55);
+ pc.clearRect(0,0,100,126);
+ // Little seated feet and the soft pear-shaped belly.
+ poohPath('M29 70 C18 78 16 96 23 109 C31 121 64 122 77 108 C87 95 76 74 66 69 Z','#efb535');
+ poohEllipse(49,95,23,20,'#fac746');
+ poohPath('M26 101 C13 98 8 104 10 113 C12 123 29 125 37 116 C42 110 35 104 26 101 Z','#f6c044');
+ poohPath('M70 101 C81 97 92 104 90 113 C89 123 71 125 63 116 C59 110 63 105 70 101 Z','#f6c044');
+ poohEllipse(21,114,9,5,'#e3a733');poohEllipse(79,114,9,5,'#e3a733');
+ // Familiar little red T-shirt, with curved sleeves.
+ poohPath('M29 60 C37 55 63 55 70 61 L80 70 L73 83 C59 87 39 87 25 81 L19 72 Z','#c94536','#8e3b29');
+ poohPath('M30 63 Q48 70 68 62 L66 79 Q47 84 31 78 Z','#d9503d',null);
+ poohLine('M31 81 Q50 87 68 81','#9e3b28');
+ // Two distinctly round ears, visible beyond the head and hat.
+ poohEllipse(21,29,10,11,'#f6c345','#a36723');poohEllipse(77,28,10,11,'#f6c345','#a36723');
+ poohEllipse(21,29,5,6,'#e9ab32');poohEllipse(77,28,5,6,'#e9ab32');
+ // Rounded forehead, cheek and projecting muzzle rather than square blocks.
+ poohPath('M23 31 C25 17 41 17 50 19 C63 16 76 24 77 37 C80 45 85 49 79 59 C73 70 58 75 43 71 C28 70 19 60 18 49 C17 42 20 36 23 31 Z','#f8c542');
+ poohPath('M24 37 C22 48 26 60 35 64 C25 62 20 56 20 47 Z','#efb336',null);
+ poohPath('M27 30 C33 23 46 23 54 25 C45 24 35 29 30 37 Z','#ffd661',null);
+ poohPath('M45 47 C55 43 67 44 76 48 C85 51 82 61 73 65 C63 70 52 65 47 58 C44 54 43 50 45 47 Z','#ffd25a',null);
+ // Brows, tiny black eyes and the characteristic dark oval nose.
+ poohLine('M31 37 Q36 33 41 36','#745021',1.7);poohLine('M59 35 Q65 33 69 37','#745021',1.7);
+ if(feeding){poohLine('M32 45 Q36 41 40 45','#3c3020',1.8);poohLine('M59 44 Q63 40 66 44','#3c3020',1.8)}
+ else{poohEllipse(36,44,1.65,2.3,'#32291f');poohEllipse(63,43,1.65,2.3,'#32291f')}
+ poohEllipse(70,51,5.2,3.6,'#32291f');poohEllipse(68.6,49.6,1.1,.6,'#7d6550');
+ poohLine('M37 55 C41 65 57 70 67 62','#6d421f',1.4);poohLine('M35 55 Q37 53 40 54','#8e5c27',1);
+ poohEllipse(30,54,4,2,'#eead42');
+ // Small Santa cap sits above the forehead, leaving both ears visible.
+ poohPath('M27 24 C28 15 35 5 48 5 C60 5 64 10 69 14 L63 20 C56 14 52 13 48 14 L43 25 Z','#c64c3d','#963c2c');
+ poohPath('M28 23 Q47 18 65 23 L64 29 Q46 25 27 29 Z','#fff0d0','#ddcba0',.8);
+ poohEllipse(68,16,6,6,'#fff0d0','#ddcba0');
+ // Rounded honey pot and paws wrapped around it.
+ const lift=feeding?2:0;pc.save();pc.translate(0,-lift);
+ poohPath('M39 87 C34 92 33 105 39 111 C47 115 65 114 71 108 C75 100 70 89 66 86 Z','#ab7138','#80502b');
+ poohPath('M39 88 Q53 94 68 87 L68 106 Q54 111 39 106 Z','#c68b45',null);
+ poohEllipse(53,87,17,4,'#8d592e','#80502b');poohEllipse(53,86,14,2.5,'#e8b149');
+ poohPath('M42 88 L42 95 Q44 100 46 95 L46 90 L57 90 L57 95 Q59 99 61 94 L61 89 Z','#f4c04c',null);
+ poohPath('M25 76 C18 78 20 91 29 96 C34 98 42 96 43 91 C43 87 34 86 33 81 Z','#fac746');
+ poohPath('M75 77 C84 77 83 89 76 94 C72 98 65 96 65 91 C66 86 73 86 72 82 Z','#fac746');
+ poohLine('M26 90 L29 92 M29 88 L32 91','#d6962c',.8);poohLine('M75 89 L72 92','#d6962c',.8);
+ poohLine('M45 102 L45 106 M48 101 L48 105 M51 101 L51 105 M54 101 L54 105 M57 101 L57 105 M60 101 L60 104','#8d582d',1);
+ pc.restore();
+ ellipse(145,283,35,7,'#9db8b8');
+ ctx.save();ctx.translate(145,283+bob);if(feeding&&!reduced)ctx.rotate(Math.sin(t*7)*.018);
+ ctx.drawImage(poohCanvas,-48,-121,96,121);ctx.restore();
+ if(feeding){ctx.globalAlpha=.6+.3*Math.sin(t*8);star(103,219,4,'#f9db86');star(187,236,3,'#f9db86');ctx.globalAlpha=1}
+}
 function snowman(t){const x=353,y=257;ellipse(x,y+12,18,6,'#aac3c7');rect(x-14,y-5,28,21,'#dee9df');rect(x-18,y,36,11,'#dee9df');rect(x-10,y-24,20,20,'#f1f1df');rect(x-13,y-19,26,10,'#f1f1df');rect(x-12,y-29,24,5,'#263e4c');rect(x-8,y-40,16,12,'#263e4c');rect(x-8,y-31,16,3,'#ad544a');rect(x-6,y-18,2,2,'#243b47');rect(x+4,y-18,2,2,'#243b47');rect(x-1,y-14,10,3,'#d8954d');rect(x-12,y-5,25,5,'#b5574b');rect(x+6,y,5,10,'#b5574b');rect(x,y+3,2,2,'#405762');rect(x,y+10,2,2,'#405762');poly([[x-17,y],[x-29,y-12],[x-26,y-14],[x-15,y-2]],'#87664b');poly([[x+17,y],[x+30,y-12],[x+28,y-14],[x+15,y-2]],'#87664b')}
 function santa(t){let a=(t-santaStart)/7;if(a<0||a>1)return;let x=-90+a*660,y=91+Math.sin(a*6)*12;ctx.save();ctx.translate(x,y);rect(0,8,37,10,'#b54c42');rect(6,2,25,9,'#a4473e');rect(0,22,43,3,'#dfb86b');rect(4,17,3,6,'#dfb86b');rect(33,17,3,6,'#dfb86b');rect(14,-9,14,18,'#cf5946');rect(15,-17,12,9,'#f0c89b');rect(15,-10,12,5,'#f1eedc');rect(14,-22,14,5,'#bc4b40');for(let i=0;i<2;i++){let r=58+i*35;rect(r,-4,20,9,'#aa8051');rect(r+15,-14,7,12,'#ba9260');rect(r+17,-20,2,8,'#d3b084');rect(r+21,-21,2,7,'#d3b084');rect(r+2,4,3,10,'#aa8051');rect(r+15,4,3,10,'#aa8051')}rect(100,-10,3,3,'#e77862');ctx.strokeStyle='#d2b67e';ctx.beginPath();ctx.moveTo(35,10);ctx.lineTo(115,-2);ctx.stroke();for(let i=0;i<7;i++)rect(-i*12,27+Math.sin(t*4+i)*6,2,2,'#e6c380');ctx.restore()}
 function render(ms){let t=ms/1000,dt=Math.min((ms-last)/1000,.05);last=ms;clock=t;ctx.clearRect(0,0,480,380);stars.forEach(s=>{ctx.globalAlpha=.4+Math.sin(t*.7+s.p)*.2;rect(s.x,s.y,s.s,s.s,'#dbe1ce')});ctx.globalAlpha=1;
@@ -44,11 +90,11 @@ let bubbleTimer;function say(text){$('bubble').textContent=text;clearTimeout(bub
 $('snow').onclick=()=>{snowMode=(snowMode+1)%3;$('snowState').textContent=['让雪花歇一会儿','轻轻飘雪','大雪也很浪漫'][snowMode];$('snow').setAttribute('aria-pressed',String(snowMode>0));say(['雪停了，陪你安静待一会儿。','下雪啦，记得把手揣进口袋。','维尼说：这场雪像撒了好多糖！'][snowMode])};
 $('lights').onclick=()=>{lightMode=(lightMode+1)%3;$('lightState').textContent=['暖暖灯光','彩色小星星','安静的月光'][lightMode];say(['把每一盏温暖都留给你。','今天的快乐，是彩色的！','嘘，听听冬天的声音。'][lightMode])};
 $('santa').onclick=()=>{if(clock-santaStart<7){say('圣诞老人正在送来快乐，抬头看看！');return}santaStart=clock;say('叮叮当！你的圣诞快乐正在派送中。')};
-function feed(){feeds++;feedUntil=clock+3;for(let i=0;i<5;i++)hearts.push({x:120+i*10,y:205+rand()*10,t:clock+i*.12});$('honeyState').textContent='已经吃了 '+feeds+' 勺蜂蜜';say(['嗯——这一口，是圣诞味的！','蜂蜜是甜的，和你玩也是！','虽然我长得糖糖的，但是好玩！','维尼宣布：你是今天最好的朋友！'][((feeds-1)%4)])}
+function feed(){feeds++;feedUntil=clock+3;for(let i=0;i<5;i++)hearts.push({x:120+i*10,y:174+rand()*10,t:clock+i*.12});$('honeyState').textContent='已经吃了 '+feeds+' 勺蜂蜜';say(['嗯——这一口，是圣诞味的！','蜂蜜是甜的，和你玩也是！','虽然我长得糖糖的，但是好玩！','维尼宣布：你是今天最好的朋友！'][((feeds-1)%4)])}
 $('honey').onclick=feed;
 const dialog=$('present');let focusBefore;function openGift(){if(dialog.open)return;focusBefore=document.activeElement;dialog.showModal();$('gift').querySelector('.notification')?.remove();say('这份礼物，等你好久啦。')}
 function closeGift(){dialog.close();focusBefore?.focus()};$('gift').onclick=openGift;$('closeGift').onclick=closeGift;$('backWorld').onclick=closeGift;dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeGift()}});
-let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};});canvas.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x;if(Math.abs(e.clientX-pointer.startX)>7)pointer.moved=true;if(pointer.moved){angle+=dx*.012;autoRotate=false}pointer.x=e.clientX;});canvas.addEventListener('pointercancel',()=>pointer=null);window.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer;pointer=null;if(p.moved)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*480,y=(e.clientY-r.top)/r.height*380;if(x<0||x>480||y<0||y>380)return;if(x>105&&x<185&&y>190&&y<304)feed();else if(x>286&&x<344&&y>246&&y<302)openGift();else if(x>230&&x<278&&y>110&&y<155)say('圣诞快乐呀！！这颗星星为你亮着。');else if(x>331&&x<380&&y>214&&y<291)say('雪人：今天也要开开心心，耶！')});
+let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};});canvas.addEventListener('pointermove',e=>{if(!pointer)return;const dx=e.clientX-pointer.x;if(Math.abs(e.clientX-pointer.startX)>7)pointer.moved=true;if(pointer.moved){angle+=dx*.012;autoRotate=false}pointer.x=e.clientX;});canvas.addEventListener('pointercancel',()=>pointer=null);window.addEventListener('pointerup',e=>{if(!pointer)return;const p=pointer;pointer=null;if(p.moved)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*480,y=(e.clientY-r.top)/r.height*380;if(x<0||x>480||y<0||y>380)return;if(x>96&&x<194&&y>155&&y<293)feed();else if(x>286&&x<344&&y>246&&y<302)openGift();else if(x>230&&x<278&&y>110&&y<155)say('圣诞快乐呀！！这颗星星为你亮着。');else if(x>331&&x<380&&y>214&&y<291)say('雪人：今天也要开开心心，耶！')});
 const notes=[64,64,64,0,64,64,64,0,64,67,60,62,64,0,0,0,65,65,65,65,65,64,64,64,64,62,62,64,62,0,67,0];
 function chime(){if(!musicOn||!audioCtx)return;let n=notes[melodyIndex++%notes.length];if(!n)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.09,audioCtx.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.5);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.52)}
 $('music').onclick=async()=>{try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('musicState').textContent=musicOn?'正在播放：叮叮当':'唱片歇一会儿';clearInterval(timer);if(musicOn){chime();timer=setInterval(chime,300)}}catch{say('这个浏览器暂时播不了音乐，换个浏览器试试吧。')}};
